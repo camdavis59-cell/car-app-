@@ -8,6 +8,7 @@ import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { updateProfile as dbUpdateProfile } from "@/lib/db/profile";
 import { uploadImage } from "@/lib/db/images";
+import { joinClub, leaveClub } from "@/lib/db/clubs";
 
 const RANKS = [
   { name: "Daily Driver",  min: 0,    next: 500  },
@@ -39,12 +40,11 @@ const TABS = [
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { profile, garage, clubs, conversations, updateProfile } = useStore();
+  const { profile, garage, clubs, conversations, updateProfile, joinedClubs, toggleJoinedClub } = useStore();
   const { user } = useAuth();
   const [tab, setTab] = useState<"garage"|"clubs"|"msgs"|"activity">("garage");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
-  const [joinedClubs, setJoinedClubs] = useState<Set<string>>(new Set());
   const avatarRef = useRef<HTMLInputElement>(null);
   const bannerRef = useRef<HTMLInputElement>(null);
 
@@ -78,8 +78,13 @@ export default function ProfilePage() {
     if (user) dbUpdateProfile(user.id, draft);
   }
 
-  function toggleClub(id: string) {
-    setJoinedClubs(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  async function toggleClub(id: string) {
+    const isMember = joinedClubs.includes(id);
+    toggleJoinedClub(id);
+    if (user) {
+      if (isMember) await leaveClub(id, user.id);
+      else await joinClub(id, user.id);
+    }
   }
 
   return (
@@ -201,7 +206,7 @@ export default function ProfilePage() {
       {tab==="clubs" && (
         <div>
           {clubs.map((club, i) => {
-            const isMember = joinedClubs.has(club.id);
+            const isMember = joinedClubs.includes(club.id);
             return (
               <div key={club.id} style={{ borderBottom: i < clubs.length-1 ? "1px solid #1e1e2a" : "none", position:"relative" }}>
                 <div style={{ position:"absolute", left:0, top:0, bottom:0, width:"2px", background: isMember ? "#e10600" : "#2c2c3a" }} />
@@ -215,7 +220,7 @@ export default function ProfilePage() {
                       <p style={{ fontSize:"15px", fontWeight:900, color:"#fff" }}>{club.name}</p>
                     </div>
                     <div style={{ textAlign:"right", flexShrink:0 }}>
-                      <p style={{ fontSize:"18px", fontWeight:900, color:"#fff", lineHeight:1 }}>{club.members + (isMember ? 1 : 0)}</p>
+                      <p style={{ fontSize:"18px", fontWeight:900, color:"#fff", lineHeight:1 }}>{club.members}</p>
                       <p style={{ ...S.label, fontSize:"9px" }}>MEMBERS</p>
                     </div>
                   </div>

@@ -157,7 +157,11 @@ interface AppState {
   toggleRsvp: (id: string) => void;
 
   // Clubs
+  addClub: (c: Club) => void;
   updateClub: (id: string, data: Partial<Club>) => void;
+  joinedClubs: string[];
+  setJoinedClubs: (ids: string[]) => void;
+  toggleJoinedClub: (id: string) => void;
 
   // Photo locations
   addPhotoLocation: (p: PhotoLocation) => void;
@@ -192,6 +196,7 @@ interface AppState {
   setMarket: (listings: MarketListing[]) => void;
   setGarage: (cars: GarageCar[]) => void;
   setProfile: (profile: UserProfile) => void;
+  setClubs: (clubs: Club[]) => void;
 }
 
 const SEED_EVENTS: AppEvent[] = [
@@ -281,6 +286,7 @@ export const useStore = create<AppState>()(
       conversations: SEED_CONVERSATIONS,
       market: SEED_MARKET,
       rsvpdEvents: [],
+      joinedClubs: [],
       profile: { name: "Carlos Rivera", handle: "@carlosriv59", location: "Miami, FL", points: 2840, bio: "Miami native. JDM obsessed. Building the Supra one mod at a time. Drive 59 co-founder.", avatar: "", banner: "https://picsum.photos/seed/profilebanner/800/300", eventsAttended: 12, photosUploaded: 34, following: 89, followers: 203 },
 
       addEvent: (e) => set(s => ({ events: [...s.events, e] })),
@@ -291,7 +297,15 @@ export const useStore = create<AppState>()(
         events: s.events.map(e => e.id === id ? { ...e, rsvp: s.rsvpdEvents.includes(id) ? e.rsvp - 1 : e.rsvp + 1 } : e),
       })),
 
+      addClub: (c) => set(s => ({ clubs: [c, ...s.clubs] })),
       updateClub: (id, data) => set(s => ({ clubs: s.clubs.map(c => c.id === id ? { ...c, ...data } : c) })),
+      setJoinedClubs: (ids) => set({ joinedClubs: ids }),
+      toggleJoinedClub: (id) => set(s => ({
+        joinedClubs: s.joinedClubs.includes(id) ? s.joinedClubs.filter(i => i !== id) : [...s.joinedClubs, id],
+        clubs: s.clubs.map(c => c.id === id
+          ? { ...c, members: s.joinedClubs.includes(id) ? c.members - 1 : c.members + 1 }
+          : c),
+      })),
 
       addPhotoLocation: (p) => set(s => ({ photoLocations: [...s.photoLocations, p] })),
       updatePhotoLocation: (id, data) => set(s => ({ photoLocations: s.photoLocations.map(p => p.id === id ? { ...p, ...data } : p) })),
@@ -329,6 +343,7 @@ export const useStore = create<AppState>()(
       setMarket: (market) => set({ market }),
       setGarage: (garage) => set({ garage }),
       setProfile: (profile) => set({ profile }),
+      setClubs: (clubs) => set({ clubs }),
     }),
     { name: "drive59-store" }
   )

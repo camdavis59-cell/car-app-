@@ -8,10 +8,11 @@ import { fetchPhotoLocations } from "@/lib/db/photoLocations";
 import { fetchListings } from "@/lib/db/market";
 import { fetchGarage } from "@/lib/db/garage";
 import { fetchProfile } from "@/lib/db/profile";
+import { fetchClubs, fetchUserMemberships } from "@/lib/db/clubs";
 
 export default function DataProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { setEvents, setRallies, setPhotoLocations, setMarket, setGarage, setProfile } = useStore();
+  const { setEvents, setRallies, setPhotoLocations, setMarket, setGarage, setProfile, setClubs, setJoinedClubs } = useStore();
 
   // Fetch public data (visible to everyone)
   useEffect(() => {
@@ -19,6 +20,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     fetchRallies().then(data => { if (data.length) setRallies(data); });
     fetchPhotoLocations().then(data => { if (data.length) setPhotoLocations(data); });
     fetchListings().then(data => { if (data.length) setMarket(data); });
+    fetchClubs().then(data => { if (data.length) setClubs(data); });
   }, []);
 
   // Fetch user-specific data when logged in
@@ -26,6 +28,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     if (!user) return;
     fetchGarage(user.id).then(data => { if (data.length) setGarage(data); });
     fetchProfile(user.id).then(data => { if (data) setProfile(data); });
+    fetchUserMemberships(user.id).then(ids => { if (ids.length) setJoinedClubs(ids); });
   }, [user?.id]);
 
   return <>{children}</>;
