@@ -85,11 +85,17 @@ export async function toggleRsvp(eventId: string, userId: string, hasRsvp: boole
   if (hasRsvp) {
     const { error } = await supabase.from("event_rsvps").delete()
       .eq("event_id", eventId).eq("user_id", userId);
-    if (!error) await supabase.from("events").update({ rsvp: supabase.rpc("decrement", { x: 1 }) }).eq("id", eventId);
+    if (!error) {
+      const { data } = await supabase.from("events").select("rsvp").eq("id", eventId).single();
+      await supabase.from("events").update({ rsvp: Math.max(0, ((data?.rsvp as number) ?? 1) - 1) }).eq("id", eventId);
+    }
     return !error;
   } else {
     const { error } = await supabase.from("event_rsvps").insert({ event_id: eventId, user_id: userId });
-    if (!error) await supabase.rpc("increment_event_rsvp", { event_id: eventId });
+    if (!error) {
+      const { data } = await supabase.from("events").select("rsvp").eq("id", eventId).single();
+      await supabase.from("events").update({ rsvp: ((data?.rsvp as number) ?? 0) + 1 }).eq("id", eventId);
+    }
     return !error;
   }
 }

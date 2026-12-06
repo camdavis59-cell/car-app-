@@ -6,6 +6,9 @@ import { ArrowLeft, Camera } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { fileToDataUrl } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
+import { createListing } from "@/lib/db/market";
+import { uploadImage } from "@/lib/db/images";
 
 const CATS = ["EXHAUST","WHEELS","SUSPENSION","BRAKES","COOLING","INTERIOR","TIRES","ENGINE","OTHER"];
 const CONDITIONS = ["New","Like New","Good","Fair","For Parts"];
@@ -16,6 +19,7 @@ const SELECT: React.CSSProperties = { width:"100%", background:"#1e1e2a", border
 export default function NewListingPage() {
   const router = useRouter();
   const { addListing } = useStore();
+  const { user } = useAuth();
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -30,19 +34,34 @@ export default function NewListingPage() {
     set("image", await fileToDataUrl(f));
   }
 
-  function submit() {
+  async function submit() {
     if (!form.title || !form.price) return;
+    let imageUrl = form.image || `https://picsum.photos/seed/${Date.now()}/400/400`;
+
+    if (user) {
+      if (form.image && form.image.startsWith("data:")) {
+        const url = await uploadImage(form.image, "market", user.id);
+        if (url) imageUrl = url;
+      }
+      const saved = await createListing({
+        title: form.title,
+        price: parseFloat(form.price) || 0,
+        category: form.category,
+        condition: form.condition,
+        location: form.location,
+        image: imageUrl,
+        description: form.description,
+        compatibleWith: form.compatibleWith,
+      }, user.id);
+      if (saved) { addListing(saved); router.push("/market"); return; }
+    }
     addListing({
       id: Date.now().toString(),
-      title: form.title,
-      price: parseFloat(form.price) || 0,
-      category: form.category,
-      condition: form.condition,
-      seller: "carlosriv59",
-      location: form.location,
-      image: form.image || `https://picsum.photos/seed/${Date.now()}/400/400`,
-      description: form.description,
-      compatibleWith: form.compatibleWith,
+      title: form.title, price: parseFloat(form.price) || 0,
+      category: form.category, condition: form.condition,
+      seller: user?.email?.split("@")[0] ?? "drive59user",
+      location: form.location, image: imageUrl,
+      description: form.description, compatibleWith: form.compatibleWith,
       posted: "Just now",
     });
     router.push("/market");

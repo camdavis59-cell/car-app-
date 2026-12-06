@@ -7,12 +7,16 @@ import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { geocode } from "@/lib/geocode";
 import { fileToDataUrl } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
+import { createRally } from "@/lib/db/rallies";
+import { uploadImage } from "@/lib/db/images";
 
 const LABEL: React.CSSProperties = { fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase" as const, color:"#4a4a5c", display:"block", marginBottom:"6px" };
 
 export default function NewRallyPage() {
   const router = useRouter();
   const { addRally } = useStore();
+  const { user } = useAuth();
   const bannerRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({ name: "", date: "", startLocation: "", endLocation: "", stops: "", description: "", maxCars: "40", fundraiser: false, goal: "5000" });
@@ -35,21 +39,32 @@ export default function NewRallyPage() {
     else { setGeoStatus("failed"); }
   }
 
-  function submit() {
+  async function submit() {
     if (!form.name || !form.date || !form.startLocation || !form.endLocation) return;
-    const id = "r" + Date.now();
-    addRally({
-      id, name: form.name, date: form.date,
+    let bannerUrl = banner || `https://picsum.photos/seed/${Date.now()}/800/300`;
+
+    const rallyData = {
+      name: form.name, date: form.date,
       startLocation: form.startLocation, endLocation: form.endLocation,
       stops: form.stops.split(",").map(s => s.trim()).filter(Boolean),
-      description: form.description,
-      banner: banner || `https://picsum.photos/seed/${id}/800/300`,
-      members: ["carlosriv59"],
+      description: form.description, banner: bannerUrl,
+      members: [] as string[],
       maxCars: parseInt(form.maxCars) || 40,
       fundraiser: form.fundraiser,
       goal: parseInt(form.goal) || 5000,
-      raised: 0, status: "upcoming",
-    });
+      raised: 0, status: "upcoming" as const,
+    };
+
+    if (user) {
+      if (banner && banner.startsWith("data:")) {
+        const url = await uploadImage(banner, "rallies", user.id);
+        if (url) bannerUrl = url;
+      }
+      const saved = await createRally({ ...rallyData, banner: bannerUrl }, user.id);
+      if (saved) { addRally(saved); router.push(`/rally/${saved.id}`); return; }
+    }
+    const id = "r" + Date.now();
+    addRally({ ...rallyData, id, banner: bannerUrl });
     router.push(`/rally/${id}`);
   }
 

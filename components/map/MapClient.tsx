@@ -5,8 +5,15 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { mapPins } from "@/lib/mockData";
 import { useStore } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
 import { Plus, X, ChevronRight, Navigation, Camera, CalendarDays, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
+
+interface DbShop {
+  id: string; name: string; type: string; lat: number; lng: number;
+  address: string; rating: number; review_count: number;
+  photo_url: string; partner: boolean; deal: string;
+}
 
 type FilterKey = "photo" | "meetup" | "shop" | "scenic" | "partner";
 
@@ -86,10 +93,16 @@ export default function MapClient() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [mounted, setMounted] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
+  const [dbShops, setDbShops] = useState<DbShop[]>([]);
   const router = useRouter();
   const { photoLocations, events: storeEvents } = useStore();
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+    // Fetch real shops from Supabase
+    supabase.from("shops").select("id,name,type,lat,lng,address,rating,review_count,photo_url,partner,deal")
+      .then(({ data }) => { if (data?.length) setDbShops(data as DbShop[]); });
+  }, []);
 
   const toggle = (k: FilterKey) =>
     setActive(p => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; });
@@ -180,10 +193,11 @@ export default function MapClient() {
             eventHandlers={{ click: () => router.push(`/events/${e.id}`) }} />
         )}
 
-        {active.has("shop") && mapPins.shops.map(p =>
+        {active.has("shop") && (dbShops.length > 0 ? dbShops : mapPins.shops).map(p =>
           <Marker key={p.id} position={[p.lat, p.lng]} icon={dot(p.partner ? "#ffffff" : "#4a4a5c")}
             eventHandlers={{ click: () => setDetail({
-              name: p.name, desc: p.description,
+              name: p.name,
+              desc: "address" in p ? (p as DbShop).address : (p as typeof mapPins.shops[0]).description,
               meta: `${p.rating} / 5.0${p.partner ? "  ·  Partner" : ""}`,
               badge: SHOP_LABEL[p.type] || "SHOP", type: "shop",
             }) }} />

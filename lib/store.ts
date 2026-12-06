@@ -183,6 +183,14 @@ interface AppState {
   // Market
   addListing: (l: MarketListing) => void;
   deleteListing: (id: string) => void;
+
+  // Bulk setters (used by DataProvider to hydrate from Supabase)
+  setEvents: (events: AppEvent[]) => void;
+  setRallies: (rallies: Rally[]) => void;
+  setPhotoLocations: (locations: PhotoLocation[]) => void;
+  setMarket: (listings: MarketListing[]) => void;
+  setGarage: (cars: GarageCar[]) => void;
+  setProfile: (profile: UserProfile) => void;
 }
 
 const SEED_EVENTS: AppEvent[] = [
@@ -308,6 +316,13 @@ export const useStore = create<AppState>()(
 
       addListing: (l) => set(s => ({ market: [...s.market, l] })),
       deleteListing: (id) => set(s => ({ market: s.market.filter(l => l.id !== id) })),
+
+      setEvents: (events) => set({ events }),
+      setRallies: (rallies) => set({ rallies }),
+      setPhotoLocations: (photoLocations) => set({ photoLocations }),
+      setMarket: (market) => set({ market }),
+      setGarage: (garage) => set({ garage }),
+      setProfile: (profile) => set({ profile }),
     }),
     { name: "drive59-store" }
   )

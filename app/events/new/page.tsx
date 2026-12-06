@@ -7,10 +7,14 @@ import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { geocode } from "@/lib/geocode";
 import { fileToDataUrl } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
+import { createEvent } from "@/lib/db/events";
+import { uploadImage } from "@/lib/db/images";
 
 export default function NewEventPage() {
   const router = useRouter();
   const { addEvent } = useStore();
+  const { user } = useAuth();
   const bannerRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({ title:"", date:"", time:"7:00 PM", location:"", type:"meetup", max:"100", description:"", rules:"", attire:"Casual", vehicleTypes:"All welcome", tags:"", sponsor:"", private:false, sponsored:false });
@@ -33,22 +37,35 @@ export default function NewEventPage() {
     else { setGeoStatus("failed"); }
   }
 
-  function submit() {
+  async function submit() {
     if (!form.title || !form.date) return;
     const lat = coords?.lat ?? 25.7617;
     const lng = coords?.lng ?? -80.1918;
-    addEvent({
-      id: Date.now().toString(),
+    let bannerUrl = banner || `https://picsum.photos/seed/${Date.now()}/800/200`;
+
+    const eventData = {
       title: form.title, date: form.date, time: form.time,
       location: form.location, lat, lng,
       type: form.type, rsvp: 0, max: parseInt(form.max)||100,
-      organizer: "carlosriv59",
-      banner: banner || `https://picsum.photos/seed/${Date.now()}/800/200`,
+      organizer: user?.email?.split("@")[0] ?? "drive59user",
+      banner: bannerUrl,
       tags: form.tags.split(",").map(t=>t.trim()).filter(Boolean),
       description: form.description, rules: form.rules,
       attire: form.attire, vehicleTypes: form.vehicleTypes,
       private: form.private, sponsored: form.sponsored, sponsor: form.sponsor,
-    });
+    };
+
+    if (user) {
+      // Upload banner to Supabase Storage if it's a data URL
+      if (banner && banner.startsWith("data:")) {
+        const url = await uploadImage(banner, "events", user.id);
+        if (url) bannerUrl = url;
+      }
+      const saved = await createEvent({ ...eventData, banner: bannerUrl }, user.id);
+      if (saved) { addEvent(saved); router.push("/events"); return; }
+    }
+    // Fallback: local only
+    addEvent({ ...eventData, id: Date.now().toString(), banner: bannerUrl });
     router.push("/events");
   }
 

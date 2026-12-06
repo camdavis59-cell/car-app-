@@ -7,10 +7,14 @@ import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { geocode } from "@/lib/geocode";
 import { fileToDataUrl } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
+import { createPhotoLocation } from "@/lib/db/photoLocations";
+import { uploadImage } from "@/lib/db/images";
 
 export default function NewPhotoLocationPage() {
   const router = useRouter();
   const { addPhotoLocation } = useStore();
+  const { user } = useAuth();
   const coverRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({ name:"", address:"", description:"" });
@@ -34,12 +38,22 @@ export default function NewPhotoLocationPage() {
     else { setGeoStatus("failed"); }
   }
 
-  function submit() {
+  async function submit() {
     if (!form.name) return;
     const lat = coords?.lat ?? 25.7617;
     const lng = coords?.lng ?? -80.1918;
+    let coverUrl = cover || `https://picsum.photos/seed/${Date.now()}/600/400`;
+
+    if (user) {
+      if (cover && cover.startsWith("data:")) {
+        const url = await uploadImage(cover, "photo-locations", user.id);
+        if (url) coverUrl = url;
+      }
+      const saved = await createPhotoLocation({ lat, lng, name: form.name, description: form.description, cover: coverUrl }, user.id);
+      if (saved) { addPhotoLocation(saved); router.push(`/photo-locations/${saved.id}`); return; }
+    }
     const newId = "p" + Date.now();
-    addPhotoLocation({ id: newId, lat, lng, name: form.name, description: form.description, cover: cover || `https://picsum.photos/seed/${newId}/600/400`, photos: [] });
+    addPhotoLocation({ id: newId, lat, lng, name: form.name, description: form.description, cover: coverUrl, photos: [] });
     router.push(`/photo-locations/${newId}`);
   }
 
