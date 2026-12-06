@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Map, CalendarDays, User, ShoppingBag } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 
 const NAV = [
   { href: "/",        label: "MAP",     icon: Map          },
@@ -17,7 +18,8 @@ const EVENTS_PATHS  = ["/events", "/rally"];
 export default function Nav() {
   const path = usePathname();
   const points = useStore(s => s.profile.points);
-  const initials = useStore(s => s.profile.name.split(" ").map(n => n[0]).join("").slice(0,2));
+  const initials = useStore(s => s.profile.name.split(" ").map(n => n[0]).join("").slice(0, 2));
+  const { user } = useAuth();
 
   return (
     <>
@@ -32,18 +34,28 @@ export default function Nav() {
           <span className="text-[11px] font-black text-white bg-[#e10600] px-1.5 py-[3px] rounded-[3px] tracking-wider leading-none">59</span>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full"
-            style={{ background: "#1e1e2a", border: "1px solid #2c2c3a" }}>
-            <div className="w-1.5 h-1.5 rounded-full" style={{ background: "#e10600" }} />
-            <span className="text-[11px] font-black text-white tabular-nums tracking-wide">{points.toLocaleString()}</span>
-            <span className="text-[9px] font-bold tracking-[0.1em] uppercase" style={{ color: "#4a4a5c" }}>PTS</span>
-          </div>
-          <Link href="/profile">
-            <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black text-white"
+          {user ? (
+            <>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full"
+                style={{ background: "#1e1e2a", border: "1px solid #2c2c3a" }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: "#e10600" }} />
+                <span className="text-[11px] font-black text-white tabular-nums tracking-wide">{points.toLocaleString()}</span>
+                <span className="text-[9px] font-bold tracking-[0.1em] uppercase" style={{ color: "#4a4a5c" }}>PTS</span>
+              </div>
+              <Link href="/profile">
+                <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black text-white"
+                  style={{ background: "#e10600" }}>
+                  {initials || user.email?.[0]?.toUpperCase() || "?"}
+                </div>
+              </Link>
+            </>
+          ) : (
+            <Link href="/auth"
+              className="px-3 py-1.5 text-[10px] font-black tracking-widest uppercase rounded-sm text-white"
               style={{ background: "#e10600" }}>
-              {initials}
-            </div>
-          </Link>
+              Sign In
+            </Link>
+          )}
         </div>
       </header>
 
