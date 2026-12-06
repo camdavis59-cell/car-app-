@@ -52,8 +52,14 @@ body {
 /* ── Map ─────────────────────────────────────────────────── */
 .leaflet-container { background: var(--bg-deep) !important; }
 .leaflet-tile { filter: brightness(0.65) saturate(0.25) contrast(1.15) hue-rotate(210deg); }
-.leaflet-control-attribution,
 .leaflet-control-zoom { display: none !important; }
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(10,15,31,0.75) !important;
+  color: #5d6789 !important;
+  border-radius: 6px 0 0 0 !important;
+}
+.leaflet-control-attribution a { color: #a3abc9 !important; }
 
 /* ── Scrollbar ───────────────────────────────────────────── */
 .no-scroll { scrollbar-width: none; -ms-overflow-style: none; }

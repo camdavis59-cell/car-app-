@@ -174,7 +174,10 @@ export default function MapClient() {
 
       <MapContainer center={[25.7617, -80.1918]} zoom={12}
         style={{ width: "100%", height: "100%", background: "#0e0e16" }} zoomControl={false}>
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+        <TileLayer
+          url={`https://basemaps.cartocdn.com/rastertiles/dark_matter/{z}/{x}/{y}.png?key=${process.env.NEXT_PUBLIC_CARTO_API_KEY}`}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        />
 
         {active.has("photo") && photoLocations.map(p =>
           <Marker key={p.id} position={[p.lat, p.lng]} icon={photoPin(p.name, p.cover)}
