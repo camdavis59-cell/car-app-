@@ -15,6 +15,22 @@ const RADIUS = 25000; // 25km — covers Greater Miami
 const MIN_RATING = 4.2;
 const MIN_REVIEWS = 30;
 
+const AUTOMOTIVE_KEYWORDS = [
+  "auto", "motor", "tire", "tyre", "detail", "garage", "performance",
+  "speed", "wheel", "car", "lube", "brake", "exhaust", "tuner", "tune",
+  "muffler", "transmission", "collision", "body shop", "bodywork",
+  "detailing", "carwash", "wash", "bmw", "mercedes", "porsche", "ferrari",
+  "lamborghini", "audi", "lexus", "acura", "infiniti", "cadillac",
+  "chevrolet", "chevy", "ford", "dodge", "jeep", "ram", "toyota",
+  "honda", "nissan", "hyundai", "kia", "mazda", "subaru", "volvo",
+  "vehicle", "automotive", "mechanic", "repair", "service center",
+];
+
+function isAutomotiveName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return AUTOMOTIVE_KEYWORDS.some(kw => lower.includes(kw));
+}
+
 async function fetchPlaces(type: string, apiKey: string) {
   const url = new URL("https://maps.googleapis.com/maps/api/place/nearbysearch/json");
   url.searchParams.set("location", `${MIAMI_LAT},${MIAMI_LNG}`);
@@ -51,6 +67,7 @@ export async function POST(request: Request) {
       const reviewCount = (place.user_ratings_total as number) ?? 0;
 
       if (rating < MIN_RATING || reviewCount < MIN_REVIEWS) { skipped++; continue; }
+      if (!isAutomotiveName(place.name as string)) { skipped++; continue; }
 
       const geometry = place.geometry as { location: { lat: number; lng: number } };
       const photos = place.photos as Array<{ photo_reference: string }> | undefined;
