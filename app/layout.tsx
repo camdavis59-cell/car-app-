@@ -6,12 +6,25 @@ import DataProvider from "@/lib/DataProvider";
 
 export const metadata: Metadata = {
   title: "Drive 59",
-  description: "The home base for car culture",
+  description: "The home base for car culture in Miami",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Drive 59",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+        <meta name="theme-color" content="#e10600" />
+      </head>
       <body style={{ background: "#000", minHeight: "100dvh", display: "flex", justifyContent: "center" }}>
         <AuthProvider>
           <DataProvider>
