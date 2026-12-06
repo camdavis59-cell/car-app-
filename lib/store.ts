@@ -163,6 +163,7 @@ interface AppState {
   addPhotoLocation: (p: PhotoLocation) => void;
   updatePhotoLocation: (id: string, data: Partial<PhotoLocation>) => void;
   addPhotoToLocation: (locationId: string, photo: PhotoSubmission) => void;
+  replacePhotoInLocation: (locationId: string, tempId: string, photo: PhotoSubmission) => void;
 
   // Garage
   addCar: (car: GarageCar) => void;
@@ -294,6 +295,11 @@ export const useStore = create<AppState>()(
 
       addPhotoLocation: (p) => set(s => ({ photoLocations: [...s.photoLocations, p] })),
       updatePhotoLocation: (id, data) => set(s => ({ photoLocations: s.photoLocations.map(p => p.id === id ? { ...p, ...data } : p) })),
+      replacePhotoInLocation: (locationId, tempId, photo) => set(s => ({
+        photoLocations: s.photoLocations.map(loc => loc.id !== locationId ? loc : {
+          ...loc, photos: loc.photos.map(p => p.id === tempId ? photo : p),
+        }),
+      })),
       addPhotoToLocation: (locationId, photo) => set(s => ({
         photoLocations: s.photoLocations.map(p => p.id === locationId ? { ...p, photos: [photo, ...p.photos] } : p),
       })),

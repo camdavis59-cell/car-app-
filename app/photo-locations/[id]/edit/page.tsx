@@ -2,15 +2,18 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState, useRef } from "react";
 import { useStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { ArrowLeft, Check, Camera } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
-import { fileToDataUrl } from "@/lib/utils";
+import { updatePhotoLocation as dbUpdatePhotoLocation } from "@/lib/db/photoLocations";
+import { uploadImage } from "@/lib/db/images";
 
 export default function EditPhotoLocationPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { photoLocations, updatePhotoLocation } = useStore();
+  const { user } = useAuth();
   const loc = photoLocations.find(p => p.id === id);
   const coverRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState(loc ? { name: loc.name, description: loc.description, cover: loc.cover } : null);
@@ -18,12 +21,18 @@ export default function EditPhotoLocationPage() {
 
   async function handleCover(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
-    const url = await fileToDataUrl(f, 700);
-    setForm(prev => prev ? { ...prev, cover: url } : prev);
+    const preview = URL.createObjectURL(f);
+    setForm(prev => prev ? { ...prev, cover: preview } : prev);
+    if (user) {
+      const url = await uploadImage(f, "photo-locations", user.id);
+      if (url) setForm(prev => prev ? { ...prev, cover: url } : prev);
+    }
   }
 
-  function save() {
-    if (form) updatePhotoLocation(id, form);
+  async function save() {
+    if (!form) return;
+    updatePhotoLocation(id, form);
+    if (user) dbUpdatePhotoLocation(id, { name: form.name, description: form.description, cover: form.cover });
     router.back();
   }
 

@@ -7,6 +7,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
@@ -15,6 +16,7 @@ export default function AuthPage() {
 
   const submit = async () => {
     if (!email || !password) { setError("Email and password required"); return; }
+    if (mode === "signup" && !name.trim()) { setError("Name required"); return; }
     setLoading(true);
     setError("");
     if (mode === "signin") {
@@ -22,10 +24,14 @@ export default function AuthPage() {
       if (error) { setError(error); setLoading(false); return; }
       router.push("/");
     } else {
-      const { error } = await signUp(email, password);
+      const { error, session } = await signUp(email, password, name.trim());
       if (error) { setError(error); setLoading(false); return; }
-      setSuccess("Check your email to confirm your account, then sign in.");
-      setLoading(false);
+      if (session) {
+        router.push("/profile");
+      } else {
+        setSuccess("Check your email to confirm your account, then sign in.");
+        setLoading(false);
+      }
     }
   };
 
@@ -70,6 +76,14 @@ export default function AuthPage() {
           </div>
         ) : (
           <>
+            {mode === "signup" && (
+              <input
+                type="text" placeholder="Your Name" value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && submit()}
+                style={input}
+              />
+            )}
             <input
               type="email" placeholder="Email" value={email}
               onChange={e => setEmail(e.target.value)}

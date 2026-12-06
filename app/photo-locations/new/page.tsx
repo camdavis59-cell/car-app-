@@ -6,7 +6,6 @@ import { ArrowLeft, Camera, MapPin, Loader, Check } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { geocode } from "@/lib/geocode";
-import { fileToDataUrl } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { createPhotoLocation } from "@/lib/db/photoLocations";
 import { uploadImage } from "@/lib/db/images";
@@ -19,14 +18,16 @@ export default function NewPhotoLocationPage() {
 
   const [form, setForm] = useState({ name:"", address:"", description:"" });
   const [cover, setCover] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [geoStatus, setGeoStatus] = useState<"idle"|"loading"|"found"|"failed">("idle");
 
   const set = (k:string, v:string) => setForm(f=>({...f,[k]:v}));
 
-  async function handleCover(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleCover(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
-    setCover(await fileToDataUrl(f, 700));
+    setCoverFile(f);
+    setCover(URL.createObjectURL(f));
   }
 
   async function handleAddressBlur() {
@@ -45,8 +46,8 @@ export default function NewPhotoLocationPage() {
     let coverUrl = cover || `https://picsum.photos/seed/${Date.now()}/600/400`;
 
     if (user) {
-      if (cover && cover.startsWith("data:")) {
-        const url = await uploadImage(cover, "photo-locations", user.id);
+      if (coverFile) {
+        const url = await uploadImage(coverFile, "photo-locations", user.id);
         if (url) coverUrl = url;
       }
       const saved = await createPhotoLocation({ lat, lng, name: form.name, description: form.description, cover: coverUrl }, user.id);
