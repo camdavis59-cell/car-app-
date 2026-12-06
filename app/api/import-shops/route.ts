@@ -54,10 +54,8 @@ export async function POST(request: Request) {
 
       const geometry = place.geometry as { location: { lat: number; lng: number } };
       const photos = place.photos as Array<{ photo_reference: string }> | undefined;
-      const photoRef = photos?.[0]?.photo_reference;
-      const photoUrl = photoRef
-        ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${photoRef}&key=${apiKey}`
-        : "";
+      // Store only the reference — never embed the API key in a stored URL
+      const photoRef = photos?.[0]?.photo_reference ?? "";
 
       const { error } = await supabase
         .from("shops")
@@ -70,7 +68,7 @@ export async function POST(request: Request) {
           address: (place.vicinity as string) ?? "",
           rating,
           review_count: reviewCount,
-          photo_url: photoUrl,
+          photo_url: photoRef ? `/api/place-photo?ref=${photoRef}` : "",
           partner: false,
           verified: false,
         }, { onConflict: "google_place_id" });
