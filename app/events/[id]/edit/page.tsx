@@ -1,27 +1,48 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { ArrowLeft, Trash2, Camera } from "lucide-react";
+import Image from "next/image";
 import Field from "@/components/ui/Field";
+import { updateEvent as dbUpdateEvent, deleteEvent as dbDeleteEvent } from "@/lib/db/events";
+import { uploadImage } from "@/lib/db/images";
 
 export default function EditEventPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { events, updateEvent, deleteEvent } = useStore();
+  const { user } = useAuth();
+  const bannerRef = useRef<HTMLInputElement>(null);
   const ev = events.find(e => e.id === id);
   const [form, setForm] = useState(ev ? { ...ev, lat: String(ev.lat), lng: String(ev.lng), max: String(ev.max), tags: ev.tags.join(", ") } : null);
 
   if (!form) return null;
   const set = (k: string, v: string | boolean) => setForm((f:any) => f ? { ...f, [k]: v } : f);
 
-  function save() {
+  async function handleBanner(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; if (!f) return;
+    set("banner", URL.createObjectURL(f));
+    if (user) {
+      const url = await uploadImage(f, "event-banners", user.id);
+      if (url) set("banner", url);
+    }
+  }
+
+  async function save() {
     if (!form) return;
-    updateEvent(id, { ...form, lat: parseFloat(form.lat), lng: parseFloat(form.lng), max: parseInt(form.max)||100, tags: form.tags.split(",").map((t:string)=>t.trim()).filter(Boolean) });
+    const patch = { ...form, lat: parseFloat(form.lat), lng: parseFloat(form.lng), max: parseInt(form.max)||100, tags: form.tags.split(",").map((t:string)=>t.trim()).filter(Boolean) };
+    updateEvent(id, patch);
+    if (user) dbUpdateEvent(id, patch);
     router.push(`/events/${id}`);
   }
 
-  function remove() { deleteEvent(id); router.push("/events"); }
+  async function remove() {
+    deleteEvent(id);
+    if (user) dbDeleteEvent(id);
+    router.push("/events");
+  }
 
   const SELECT: React.CSSProperties = { width:"100%", background:"#1e1e2a", border:"1px solid #2c2c3a", borderRadius:"3px", color:"#fff", fontSize:"13px", padding:"10px 12px", outline:"none", fontFamily:"inherit", marginBottom:"16px" };
   const LABEL: React.CSSProperties = { fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase", color:"#4a4a5c", display:"block", marginBottom:"6px" };
@@ -60,7 +81,14 @@ export default function EditEventPage() {
         <Field label="Description" value={form.description} onChange={v=>set("description",v)} multiline />
         <Field label="Rules" value={form.rules} onChange={v=>set("rules",v)} multiline />
         <Field label="Tags (comma separated)" value={form.tags} onChange={v=>set("tags",v)} />
-        <Field label="Banner Image URL" value={form.banner} onChange={v=>set("banner",v)} />
+        <p style={LABEL}>Banner Image</p>
+        <button onClick={() => bannerRef.current?.click()}
+          style={{ width:"100%", height:"120px", borderRadius:"4px", border:"2px dashed #2c2c3a", background:"#1e1e2a", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:"8px", marginBottom:"16px", cursor:"pointer", overflow:"hidden", position:"relative" }}>
+          {form.banner
+            ? <Image src={form.banner} alt="banner" fill style={{ objectFit:"cover" }} unoptimized={form.banner.startsWith("data:") || form.banner.startsWith("blob:")} />
+            : <><Camera size={22} color="#2c2c3a" /><span style={{ fontSize:"11px", fontWeight:700, color:"#4a4a5c" }}>Tap to upload</span></>}
+        </button>
+        <input ref={bannerRef} type="file" accept="image/*" style={{ display:"none" }} onChange={handleBanner} />
 
         <div className="flex items-center justify-between py-3 mb-2" style={{ borderTop:"1px solid #1e1e2a" }}>
           <p className="text-[13px] font-bold text-white">Private Event</p>

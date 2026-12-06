@@ -1,10 +1,13 @@
 "use client";
 import { useState, useRef } from "react";
 import { useStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { Camera, Plus, Pencil, Check, X, ChevronRight, MapPin, Globe, Lock } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
+import { updateProfile as dbUpdateProfile } from "@/lib/db/profile";
+import { uploadImage } from "@/lib/db/images";
 
 const RANKS = [
   { name: "Daily Driver",  min: 0,    next: 500  },
@@ -37,6 +40,7 @@ const TABS = [
 export default function ProfilePage() {
   const router = useRouter();
   const { profile, garage, clubs, conversations, updateProfile } = useStore();
+  const { user } = useAuth();
   const [tab, setTab] = useState<"garage"|"clubs"|"msgs"|"activity">("garage");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
@@ -48,17 +52,31 @@ export default function ProfilePage() {
   const nextRank = RANKS[RANKS.findIndex(r => r.name === rank.name) + 1];
   const pct = nextRank ? Math.round(((profile.points - rank.min) / (nextRank.min - rank.min)) * 100) : 100;
 
-  function handleAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleAvatar(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
-    updateProfile({ avatar: URL.createObjectURL(f) });
+    const preview = URL.createObjectURL(f);
+    updateProfile({ avatar: preview });
+    if (user) {
+      const url = await uploadImage(f, "avatars", user.id);
+      if (url) { updateProfile({ avatar: url }); dbUpdateProfile(user.id, { avatar: url }); }
+    }
   }
 
-  function handleBanner(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleBanner(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
-    updateProfile({ banner: URL.createObjectURL(f) });
+    const preview = URL.createObjectURL(f);
+    updateProfile({ banner: preview });
+    if (user) {
+      const url = await uploadImage(f, "banners", user.id);
+      if (url) { updateProfile({ banner: url }); dbUpdateProfile(user.id, { banner: url }); }
+    }
   }
 
-  function save() { updateProfile(draft); setEditing(false); }
+  async function save() {
+    updateProfile(draft);
+    setEditing(false);
+    if (user) dbUpdateProfile(user.id, draft);
+  }
 
   function toggleClub(id: string) {
     setJoinedClubs(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });

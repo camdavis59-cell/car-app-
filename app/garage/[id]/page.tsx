@@ -2,10 +2,13 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState, useRef } from "react";
 import { useStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { ArrowLeft, Pencil, Trash2, Check, X, Camera, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { fileToDataUrl } from "@/lib/utils";
+import { createCar as dbCreateCar, updateCar as dbUpdateCar, deleteCar as dbDeleteCar } from "@/lib/db/garage";
+import { uploadImage } from "@/lib/db/images";
 
 const MAX_PHOTOS = 6;
 
@@ -13,6 +16,7 @@ export default function CarPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { garage, addCar, updateCar, deleteCar } = useStore();
+  const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const isNew = id === "new";
 
@@ -39,8 +43,12 @@ export default function CarPage() {
   async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
     if (car.photos.length >= MAX_PHOTOS) return;
-    const url = await fileToDataUrl(f, 800);
-    setCar(c => ({ ...c, photos: [...c.photos, url] }));
+    const preview = URL.createObjectURL(f);
+    setCar(c => ({ ...c, photos: [...c.photos, preview] }));
+    if (user) {
+      const url = await uploadImage(f, "garage", user.id);
+      if (url) setCar(c => ({ ...c, photos: c.photos.map(p => p === preview ? url : p) }));
+    }
     e.target.value = "";
   }
 
@@ -49,11 +57,18 @@ export default function CarPage() {
     setPhotoIdx(p => Math.min(p, Math.max(0, car.photos.length - 2)));
   }
 
-  function save() {
+  async function save() {
     if (isNew) {
-      addCar({ ...car, id: Date.now().toString() });
+      const newId = Date.now().toString();
+      const newCar = { ...car, id: newId };
+      addCar(newCar);
+      if (user) {
+        const saved = await dbCreateCar({ ...car }, user.id);
+        if (saved) updateCar(newId, { id: saved.id });
+      }
     } else {
       updateCar(id, car);
+      if (user) dbUpdateCar(id, car);
     }
     router.push("/profile");
   }
@@ -64,7 +79,11 @@ export default function CarPage() {
     setMode("view");
   }
 
-  function remove() { deleteCar(id); router.push("/profile"); }
+  async function remove() {
+    deleteCar(id);
+    if (user) dbDeleteCar(id);
+    router.push("/profile");
+  }
 
   const S = {
     label: { fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase" as const, color:"#4a4a5c" },

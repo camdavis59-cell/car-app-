@@ -2,15 +2,18 @@
 import { useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { ArrowLeft, Check, Camera, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { ArrowLeft, Check, Camera } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
-import { fileToDataUrl } from "@/lib/utils";
+import { updateRally as dbUpdateRally } from "@/lib/db/rallies";
+import { uploadImage } from "@/lib/db/images";
 
 export default function EditRallyPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { rallies, updateRally } = useStore();
+  const { user } = useAuth();
   const rally = rallies.find(r => r.id === id);
   const bannerRef = useRef<HTMLInputElement>(null);
 
@@ -27,13 +30,17 @@ export default function EditRallyPage() {
 
   async function handleBanner(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
-    const url = await fileToDataUrl(f);
-    setForm(prev => prev ? { ...prev, banner: url } : prev);
+    const preview = URL.createObjectURL(f);
+    setForm(prev => prev ? { ...prev, banner: preview } : prev);
+    if (user) {
+      const url = await uploadImage(f, "rally-banners", user.id);
+      if (url) setForm(prev => prev ? { ...prev, banner: url } : prev);
+    }
   }
 
-  function save() {
+  async function save() {
     if (!form) return;
-    updateRally(id, {
+    const patch = {
       name: form.name, date: form.date,
       startLocation: form.startLocation, endLocation: form.endLocation,
       stops: form.stops.split(",").map(s => s.trim()).filter(Boolean),
@@ -42,7 +49,9 @@ export default function EditRallyPage() {
       banner: form.banner,
       fundraiser: form.fundraiser,
       goal: parseInt(form.goal) || 0,
-    });
+    };
+    updateRally(id, patch);
+    if (user) dbUpdateRally(id, patch);
     router.push(`/rally/${id}`);
   }
 
