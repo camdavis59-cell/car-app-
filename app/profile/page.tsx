@@ -3,54 +3,35 @@ import { useState, useRef } from "react";
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useRouter } from "next/navigation";
-import { Camera, Plus, Pencil, Check, X, ChevronRight, MapPin, Globe, Lock } from "lucide-react";
+import { Camera, Plus, Pencil, Check, X, ChevronRight, Settings, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Field from "@/components/ui/Field";
 import { updateProfile as dbUpdateProfile } from "@/lib/db/profile";
 import { uploadImage } from "@/lib/db/images";
 import { joinClub, leaveClub } from "@/lib/db/clubs";
 
-const RANKS = [
-  { name: "Daily Driver",  min: 0,    next: 500  },
-  { name: "Street Cred",   min: 500,  next: 1500 },
-  { name: "Gear Head",     min: 1500, next: 5000 },
-  { name: "Street Legend", min: 5000, next: null },
-];
-function getRank(pts: number) { return [...RANKS].reverse().find(r => pts >= r.min) ?? RANKS[0]; }
-
-const S = {
-  label: { fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase" as const, color:"#4a4a5c" },
-  surface: { background:"#1e1e2a", border:"1px solid #2c2c3a", borderRadius:"4px" },
-};
+const TABS = [
+  { key: "garage",   label: "Garage"   },
+  { key: "events",   label: "Events"   },
+  { key: "about",    label: "About"    },
+] as const;
 
 const ACTIVITY = [
-  { cat: "EVENT",  text: "RSVPd — Wynwood Car Meet",                  time: "2h ago",     pts: 10  },
-  { cat: "PHOTO",  text: "3 photos at Brickell City Centre",          time: "Yesterday",  pts: 150 },
-  { cat: "SHOP",   text: "Checked in — Miami Motorsport",             time: "2 days ago", pts: 25  },
-  { cat: "RALLY",  text: "Completed Keys Run checkpoint",             time: "1 week ago", pts: 150 },
-  { cat: "EVENT",  text: "Attended JDM Only — Hialeah",               time: "2 weeks ago",pts: 100 },
+  { cat: "EVENT",  text: "RSVPd — Wynwood Car Meet",          time: "2h ago",      pts: 10  },
+  { cat: "PHOTO",  text: "3 photos at Brickell City Centre",  time: "Yesterday",   pts: 150 },
+  { cat: "SHOP",   text: "Checked in — Miami Motorsport",     time: "2 days ago",  pts: 25  },
+  { cat: "RALLY",  text: "Completed Keys Run checkpoint",     time: "1 week ago",  pts: 150 },
 ];
-
-const TABS = [
-  { key: "garage",   label: "GARAGE"   },
-  { key: "clubs",    label: "CLUBS"    },
-  { key: "msgs",     label: "MSGS"     },
-  { key: "activity", label: "ACTIVITY" },
-] as const;
 
 export default function ProfilePage() {
   const router = useRouter();
   const { profile, garage, clubs, conversations, updateProfile, joinedClubs, toggleJoinedClub } = useStore();
   const { user } = useAuth();
-  const [tab, setTab] = useState<"garage"|"clubs"|"msgs"|"activity">("garage");
+  const [tab, setTab] = useState<"garage"|"events"|"about">("garage");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
   const avatarRef = useRef<HTMLInputElement>(null);
   const bannerRef = useRef<HTMLInputElement>(null);
-
-  const rank = getRank(profile.points);
-  const nextRank = RANKS[RANKS.findIndex(r => r.name === rank.name) + 1];
-  const pct = nextRank ? Math.round(((profile.points - rank.min) / (nextRank.min - rank.min)) * 100) : 100;
 
   async function handleAvatar(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
@@ -87,205 +68,197 @@ export default function ProfilePage() {
     }
   }
 
+  const initials = profile.name.split(" ").map(n => n[0]).join("").slice(0, 2);
+
   return (
-    <div style={{ paddingTop:"56px", paddingBottom:"80px", minHeight:"100dvh", background:"#15151e" }}>
+    <div style={{ paddingBottom: "86px", minHeight: "100dvh", background: "#0a0f1f" }}>
       {/* Banner */}
-      <div style={{ height:"120px", background:"linear-gradient(135deg,#200808 0%,#100505 50%,#0d0d14 100%)", position:"relative", overflow:"hidden" }}>
-        <Image src={profile.banner || "https://picsum.photos/seed/profilebanner/800/300"} alt="" fill style={{ objectFit:"cover", opacity: profile.banner ? 0.7 : 0.18 }} />
-        <button onClick={() => bannerRef.current?.click()} style={{ position:"absolute", top:"10px", right:"10px", display:"flex", alignItems:"center", gap:"5px", padding:"6px 10px", borderRadius:"3px", background:"rgba(21,21,30,0.85)", border:"1px solid rgba(255,255,255,0.15)", color:"#fff", fontSize:"10px", fontWeight:700, cursor:"pointer" }}>
-          <Camera size={11} /> Edit Cover
+      <div style={{ position: "relative", height: "250px", background: "#1c2546", overflow: "hidden" }}>
+        {(profile.banner || true) && (
+          <Image
+            src={profile.banner || "https://images.unsplash.com/photo-1530686577637-0ccce382b327?w=900&q=70&auto=format&fit=crop"}
+            alt=""
+            fill
+            style={{ objectFit: "cover" }}
+            unoptimized
+          />
+        )}
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(255,79,109,.28),rgba(255,138,61,.12) 45%,#0a0f1f)" }} />
+
+        {/* Top right actions */}
+        <div style={{ position: "absolute", top: "16px", right: "16px", display: "flex", gap: "8px" }}>
+          <button
+            onClick={() => router.push("/messages")}
+            style={{ width: "40px", height: "40px", borderRadius: "12px", background: "rgba(10,15,31,.55)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+            <MessageCircle size={18} color="#f5f1ea" />
+          </button>
+          {editing ? (
+            <>
+              <button onClick={save} style={{ height: "40px", padding: "0 16px", borderRadius: "12px", background: "linear-gradient(100deg,#ff4f6d,#ff7a3d 55%,#ffc25c)", color: "#0a0f1f", fontFamily: "'Barlow Condensed'", fontWeight: 800, fontSize: "15px", letterSpacing: ".08em", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Check size={14} /> SAVE
+              </button>
+              <button onClick={() => { setDraft(profile); setEditing(false); }} style={{ width: "40px", height: "40px", borderRadius: "12px", background: "rgba(10,15,31,.55)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <X size={16} color="#f5f1ea" />
+              </button>
+            </>
+          ) : (
+            <button onClick={() => { setDraft(profile); setEditing(true); }} style={{ height: "40px", padding: "0 16px", borderRadius: "12px", background: "rgba(10,15,31,.55)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", fontFamily: "'Barlow Condensed'", fontWeight: 700, fontSize: "15px", letterSpacing: ".08em", color: "#f5f1ea", cursor: "pointer" }}>
+              EDIT
+            </button>
+          )}
+        </div>
+
+        <button onClick={() => bannerRef.current?.click()} style={{ position: "absolute", bottom: "60px", right: "16px", width: "32px", height: "32px", borderRadius: "8px", background: "rgba(10,15,31,.55)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+          <Camera size={14} color="#f5f1ea" />
         </button>
-        <input ref={bannerRef} type="file" accept="image/*" style={{ display:"none" }} onChange={handleBanner} />
+        <input ref={bannerRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleBanner} />
       </div>
 
-      <div style={{ padding:"0 16px", borderBottom:"1px solid #2c2c3a" }}>
-        {/* Avatar row */}
-        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", marginTop:"-28px", paddingBottom:"12px" }}>
-          <div style={{ position:"relative" }}>
-            <div style={{ width:"60px", height:"60px", borderRadius:"6px", border:"3px solid #15151e", background:"#e10600", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"18px", fontWeight:900, color:"#fff", overflow:"hidden", flexShrink:0 }}>
-              {profile.avatar ? <Image src={profile.avatar} alt="avatar" fill style={{ objectFit:"cover" }} /> : profile.name.split(" ").map(n=>n[0]).join("").slice(0,2)}
+      {/* Avatar + name */}
+      <div style={{ padding: "0 20px", marginTop: "-64px", position: "relative", display: "flex", flexDirection: "column", gap: "18px" }}>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: "16px" }}>
+          <div style={{ width: "96px", height: "96px", borderRadius: "28px", padding: "3px", background: "linear-gradient(135deg,#ff4f6d,#ff7a3d 55%,#ffc25c)", boxSizing: "border-box", flexShrink: 0, position: "relative", cursor: "pointer" }} onClick={() => avatarRef.current?.click()}>
+            <div style={{ width: "100%", height: "100%", borderRadius: "25px", background: "#1c2546", border: "3px solid #0a0f1f", boxSizing: "border-box", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "26px", fontWeight: 900, position: "relative" }}>
+              {profile.avatar
+                ? <Image src={profile.avatar} alt="avatar" fill style={{ objectFit: "cover", borderRadius: "22px" }} unoptimized={profile.avatar.startsWith("blob:")} />
+                : initials}
             </div>
-            <button onClick={() => avatarRef.current?.click()} style={{ position:"absolute", bottom:"-4px", right:"-4px", width:"20px", height:"20px", borderRadius:"50%", background:"#e10600", border:"2px solid #15151e", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
-              <Camera size={9} color="#fff" />
-            </button>
-            <input ref={avatarRef} type="file" accept="image/*" style={{ display:"none" }} onChange={handleAvatar} />
+            <div style={{ position: "absolute", bottom: "2px", right: "2px", width: "22px", height: "22px", borderRadius: "6px", background: "#1c2645", border: "2px solid #0a0f1f", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Camera size={10} color="#a3abc9" />
+            </div>
           </div>
-          {editing
-            ? <div style={{ display:"flex", gap:"8px" }}>
-                <button onClick={save} style={{ display:"flex", alignItems:"center", gap:"6px", padding:"8px 14px", borderRadius:"4px", background:"#e10600", color:"#fff", fontSize:"11px", fontWeight:900, letterSpacing:"0.08em", border:"none", cursor:"pointer" }}><Check size={12}/> Save</button>
-                <button onClick={() => setEditing(false)} style={{ padding:"8px 12px", borderRadius:"4px", background:"#1e1e2a", border:"1px solid #2c2c3a", color:"#888", cursor:"pointer" }}><X size={12}/></button>
-              </div>
-            : <button onClick={() => { setDraft(profile); setEditing(true); }} style={{ display:"flex", alignItems:"center", gap:"6px", padding:"8px 14px", borderRadius:"4px", background:"#1e1e2a", border:"1px solid #2c2c3a", color:"#888", fontSize:"11px", fontWeight:700, cursor:"pointer" }}><Pencil size={11}/> Edit</button>
-          }
+          <input ref={avatarRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatar} />
+
+          {editing ? (
+            <div style={{ flex: 1, paddingBottom: "6px" }}>
+              <Field label="Name" value={draft.name} onChange={v => setDraft(d => ({ ...d, name: v }))} />
+              <Field label="Handle" value={draft.handle} onChange={v => setDraft(d => ({ ...d, handle: v }))} />
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", paddingBottom: "6px" }}>
+              <div style={{ fontFamily: "'Barlow Condensed'", fontWeight: 800, fontStyle: "italic", fontSize: "34px", lineHeight: ".9", textTransform: "uppercase" }}>{profile.name}</div>
+              <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "12px", color: "#a3abc9" }}>{profile.handle} · {profile.location}</div>
+            </div>
+          )}
         </div>
 
         {editing ? (
-          <div style={{ paddingBottom:"16px" }}>
-            <Field label="Name" value={draft.name} onChange={v=>setDraft(d=>({...d,name:v}))} />
-            <Field label="Handle" value={draft.handle} onChange={v=>setDraft(d=>({...d,handle:v}))} />
-            <Field label="Location" value={draft.location} onChange={v=>setDraft(d=>({...d,location:v}))} />
-            <Field label="Bio" value={draft.bio} onChange={v=>setDraft(d=>({...d,bio:v}))} multiline />
+          <div>
+            <Field label="Location" value={draft.location} onChange={v => setDraft(d => ({ ...d, location: v }))} />
+            <Field label="Bio" value={draft.bio} onChange={v => setDraft(d => ({ ...d, bio: v }))} multiline />
           </div>
         ) : (
-          <div style={{ paddingBottom:"16px" }}>
-            <p style={{ fontSize:"18px", fontWeight:900, color:"#fff", letterSpacing:"-0.02em" }}>{profile.name}</p>
-            <p style={{ fontSize:"12px", color:"#4a4a5c", marginTop:"2px" }}>{profile.handle} · {profile.location}</p>
-            {profile.bio && <p style={{ fontSize:"12px", color:"#8888a0", marginTop:"8px", lineHeight:1.5 }}>{profile.bio}</p>}
-          </div>
+          profile.bio && (
+            <div style={{ fontSize: "14px", lineHeight: 1.5, color: "#a3abc9" }}>{profile.bio}</div>
+          )
         )}
 
         {/* Stats */}
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", border:"1px solid #2c2c3a", borderRadius:"4px", overflow:"hidden", marginBottom:"16px" }}>
-          {[{val:profile.followers,label:"FOLLOWERS"},{val:profile.following,label:"FOLLOWING"},{val:profile.eventsAttended,label:"EVENTS"},{val:profile.photosUploaded,label:"PHOTOS"}].map((s,i)=>(
-            <div key={s.label} style={{ display:"flex", flexDirection:"column", alignItems:"center", padding:"12px 0", borderLeft: i>0?"1px solid #2c2c3a":"none" }}>
-              <span style={{ fontSize:"17px", fontWeight:900, color:"#fff" }}>{s.val}</span>
-              <span style={{ ...S.label, marginTop:"2px", fontSize:"9px" }}>{s.label}</span>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", borderTop: "1px solid #1f2843", borderBottom: "1px solid #1f2843" }}>
+          {[
+            { val: garage.length,            label: "IN GARAGE" },
+            { val: profile.eventsAttended,   label: "EVENTS"    },
+            { val: profile.followers,        label: "FOLLOWERS" },
+          ].map((s, i) => (
+            <div key={s.label} style={{ padding: "14px 0 14px", display: "flex", flexDirection: "column", gap: "2px", paddingLeft: i > 0 ? "16px" : 0, borderLeft: i > 0 ? "1px solid #1f2843" : "none" }}>
+              <div style={{ fontFamily: "'JetBrains Mono'", fontWeight: 700, fontSize: "22px", color: i === 0 ? "#ffc25c" : "#f5f1ea" }}>{s.val}</div>
+              <div style={{ fontWeight: 700, fontSize: "10px", letterSpacing: ".14em", color: "#a3abc9" }}>{s.label}</div>
             </div>
           ))}
         </div>
 
-        {/* Points card */}
-        <div style={{ ...S.surface, padding:"16px", marginBottom:"16px" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:"12px" }}>
-            <div>
-              <p style={{ ...S.label, marginBottom:"4px" }}>Rank</p>
-              <p style={{ fontSize:"14px", fontWeight:900, color:"#fff", textTransform:"uppercase", letterSpacing:"0.06em" }}>{rank.name}</p>
-            </div>
-            <div style={{ textAlign:"right" }}>
-              <p style={{ ...S.label, marginBottom:"2px" }}>Points</p>
-              <p style={{ fontSize:"28px", fontWeight:900, color:"#fff", lineHeight:1, fontVariantNumeric:"tabular-nums" }}>{profile.points.toLocaleString()}</p>
-            </div>
-          </div>
-          {nextRank && (
-            <>
-              <div style={{ height:"3px", background:"#252532", borderRadius:"2px", overflow:"hidden", marginBottom:"6px" }}>
-                <div style={{ height:"100%", width:`${pct}%`, background:"#e10600" }} />
-              </div>
-              <div style={{ display:"flex", justifyContent:"space-between" }}>
-                <span style={{ ...S.label, fontSize:"10px" }}>{(nextRank.min-profile.points).toLocaleString()} pts to {nextRank.name}</span>
-                <span style={{ ...S.label, fontSize:"10px" }}>{pct}%</span>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display:"flex", borderBottom:"1px solid #2c2c3a" }}>
-        {TABS.map(t => (
-          <button key={t.key} onClick={()=>setTab(t.key)} style={{ flex:1, padding:"13px 0", fontSize:"9px", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", color:tab===t.key?"#fff":"#4a4a5c", background:"transparent", border:"none", borderBottom:`2px solid ${tab===t.key?"#e10600":"transparent"}`, cursor:"pointer" }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* GARAGE TAB */}
-      {tab==="garage" && (
-        <div>
-          {garage.map((car)=>(
-            <button key={car.id} onClick={()=>router.push(`/garage/${car.id}`)} style={{ width:"100%", display:"flex", alignItems:"center", gap:"12px", padding:"14px 16px", background:"transparent", border:"none", borderBottom:"1px solid #1e1e2a", cursor:"pointer", textAlign:"left", position:"relative" }}>
-              <div style={{ position:"absolute", left:0, top:"12px", bottom:"12px", width:"2px", background:"#e10600" }} />
-              <div style={{ width:"72px", height:"52px", borderRadius:"4px", overflow:"hidden", flexShrink:0, border:"1px solid #2c2c3a", position:"relative" }}>
-                {car.photos[0] && <Image src={car.photos[0]} alt={car.model} fill style={{ objectFit:"cover" }} />}
-              </div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <p style={{ ...S.label, marginBottom:"2px" }}>{car.year} · {car.color}</p>
-                <p style={{ fontSize:"16px", fontWeight:900, color:"#fff", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{car.make} {car.model}</p>
-                <p style={{ fontSize:"11px", color:"#4a4a5c", marginTop:"1px" }}>{car.horsepower} HP · {car.photos.length} photos</p>
-              </div>
-              <ChevronRight size={16} color="#4a4a5c" />
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: "28px", borderBottom: "1px solid #1f2843" }}>
+          {TABS.map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)}
+              style={{ position: "relative", padding: "4px 0 12px", fontFamily: "'Barlow Condensed'", fontWeight: 700, fontSize: "17px", letterSpacing: ".08em", cursor: "pointer", color: tab === t.key ? "#f5f1ea" : "#5d6789", background: "transparent", border: "none" }}>
+              {t.label}
+              {tab === t.key && (
+                <div style={{ position: "absolute", left: 0, right: 0, bottom: "-1px", height: "2px", background: "linear-gradient(90deg,#ff4f6d,#ffc25c)" }} />
+              )}
             </button>
           ))}
-          <button onClick={()=>router.push("/garage/new")} style={{ width:"100%", padding:"20px", display:"flex", alignItems:"center", justifyContent:"center", gap:"8px", background:"transparent", border:"none", borderBottom:"1px solid #1e1e2a", color:"#e10600", fontSize:"11px", fontWeight:900, letterSpacing:"0.1em", cursor:"pointer" }}>
-            <Plus size={15}/> ADD CAR TO GARAGE
-          </button>
         </div>
-      )}
 
-      {/* CLUBS TAB */}
-      {tab==="clubs" && (
-        <div>
-          {clubs.map((club, i) => {
-            const isMember = joinedClubs.includes(club.id);
-            return (
-              <div key={club.id} style={{ borderBottom: i < clubs.length-1 ? "1px solid #1e1e2a" : "none", position:"relative" }}>
-                <div style={{ position:"absolute", left:0, top:0, bottom:0, width:"2px", background: isMember ? "#e10600" : "#2c2c3a" }} />
-                <div style={{ height:"50px", position:"relative", overflow:"hidden", background:"#1e1e2a" }}>
-                  <Image src={club.banner} alt={club.name} fill style={{ objectFit:"cover", opacity:0.55 }} />
+        {/* GARAGE TAB */}
+        {tab === "garage" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {garage.map(car => (
+              <button key={car.id} onClick={() => router.push(`/garage/${car.id}`)}
+                style={{ width: "100%", position: "relative", height: "220px", borderRadius: "18px", overflow: "hidden", background: "#1c2546", border: `1px solid rgba(255,194,92,${car.id === garage[0]?.id ? ".25" : ".08"})`, cursor: "pointer" }}>
+                {car.photos[0] && <Image src={car.photos[0]} alt={car.model} fill style={{ objectFit: "cover" }} unoptimized={car.photos[0].startsWith("data:")} />}
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(10,15,31,0) 35%,rgba(10,15,31,.95))" }} />
+                {car.id === garage[0]?.id && (
+                  <div style={{ position: "absolute", top: "12px", left: "12px", padding: "4px 9px", border: "1px solid rgba(255,194,92,.5)", color: "#ffc25c", background: "rgba(10,15,31,.5)", fontWeight: 700, fontSize: "10px", letterSpacing: ".12em", borderRadius: "6px" }}>
+                    DAILY HERO
+                  </div>
+                )}
+                <div style={{ position: "absolute", left: "16px", right: "16px", bottom: "14px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                    <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "11px", color: "#ffc25c" }}>{car.year} {car.make.toUpperCase()}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed'", fontWeight: 800, fontStyle: "italic", fontSize: "32px", lineHeight: ".85", textTransform: "uppercase" }}>{car.model}</div>
+                  </div>
+                  <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "12px", textAlign: "right", lineHeight: 1.5 }}>
+                    {car.horsepower} HP<br /><span style={{ color: "#a3abc9" }}>{car.mods?.length ?? 0} MODS</span>
+                  </div>
                 </div>
-                <div style={{ padding:"12px 16px 14px 18px" }}>
-                  <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:"8px", marginBottom:"6px" }}>
-                    <div style={{ flex:1, minWidth:0 }}>
-                      <p style={{ ...S.label, marginBottom:"3px" }}>{club.type}</p>
-                      <p style={{ fontSize:"15px", fontWeight:900, color:"#fff" }}>{club.name}</p>
-                    </div>
-                    <div style={{ textAlign:"right", flexShrink:0 }}>
-                      <p style={{ fontSize:"18px", fontWeight:900, color:"#fff", lineHeight:1 }}>{club.members}</p>
-                      <p style={{ ...S.label, fontSize:"9px" }}>MEMBERS</p>
-                    </div>
-                  </div>
-                  <div style={{ display:"flex", alignItems:"center", gap:"8px", marginBottom:"3px" }}>
-                    <MapPin size={10} color="#4a4a5c" />
-                    <span style={{ fontSize:"11px", color:"#4a4a5c" }}>{club.location}</span>
-                    {club.public ? <Globe size={10} color="#4a4a5c" /> : <Lock size={10} color="#4a4a5c" />}
-                    <span style={{ fontSize:"11px", color:"#4a4a5c" }}>{club.public ? "Public" : "Private"}</span>
-                  </div>
-                  <div style={{ display:"flex", gap:"8px", marginTop:"10px" }}>
-                    <button onClick={() => toggleClub(club.id)} style={{ flex:1, padding:"9px 0", borderRadius:"3px", fontSize:"11px", fontWeight:900, letterSpacing:"0.08em", textTransform:"uppercase", background: isMember ? "transparent" : "#e10600", color: isMember ? "#e10600" : "#fff", border: isMember ? "1px solid #e10600" : "1px solid transparent", cursor:"pointer" }}>
-                      {isMember ? "✓  Member" : "Join Club"}
-                    </button>
-                    <button onClick={() => router.push(`/clubs/${club.id}`)} style={{ padding:"9px 12px", borderRadius:"3px", background:"#1e1e2a", border:"1px solid #2c2c3a", display:"flex", alignItems:"center", cursor:"pointer" }}>
-                      <ChevronRight size={15} color="#8888a0" />
-                    </button>
-                  </div>
+              </button>
+            ))}
+            <button onClick={() => router.push("/garage/new")}
+              style={{ width: "100%", height: "52px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", borderRadius: "12px", background: "transparent", border: "1px dashed #27314f", color: "#a3abc9", fontFamily: "'Barlow Condensed'", fontWeight: 700, fontSize: "15px", letterSpacing: ".06em", cursor: "pointer" }}>
+              <Plus size={16} /> ADD CAR
+            </button>
+          </div>
+        )}
+
+        {/* EVENTS TAB */}
+        {tab === "events" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            {ACTIVITY.map((a, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "14px", borderRadius: "12px", background: "linear-gradient(180deg,#18213b,#111830)", border: "1px solid rgba(255,255,255,.06)" }}>
+                <span style={{ fontFamily: "'Barlow Condensed'", fontWeight: 700, fontSize: "11px", letterSpacing: ".14em", color: "#a3abc9", width: "50px", flexShrink: 0 }}>{a.cat}</span>
+                <p style={{ flex: 1, fontSize: "13px", fontWeight: 600 }}>{a.text}</p>
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "13px", fontWeight: 700, color: "#4fe3d4" }}>+{a.pts}</div>
+                  <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "10px", color: "#5d6789" }}>{a.time}</div>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      {/* MESSAGES TAB */}
-      {tab==="msgs" && (
-        <div>
-          {conversations.map((conv, i) => {
-            const last = conv.messages[conv.messages.length - 1];
-            return (
-              <button key={conv.id} onClick={() => router.push(`/messages/${conv.id}`)}
-                style={{ width:"100%", display:"flex", alignItems:"center", gap:"12px", padding:"14px 16px", background:"transparent", border:"none", borderBottom: i < conversations.length-1 ? "1px solid #1e1e2a" : "none", cursor:"pointer", textAlign:"left" }}>
-                <div style={{ width:"40px", height:"40px", borderRadius:"4px", background:"#e10600", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"13px", fontWeight:900, color:"#fff", flexShrink:0 }}>
-                  {conv.avatar}
-                </div>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:"8px", marginBottom:"2px" }}>
-                    <p style={{ fontSize:"13px", fontWeight:900, color:"#fff", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{conv.with}</p>
-                    <span style={{ fontSize:"10px", color:"#4a4a5c", flexShrink:0 }}>{conv.lastSeen}</span>
-                  </div>
-                  <p style={{ fontSize:"11px", color:"#4a4a5c", marginBottom:"3px" }}>{conv.handle} · {conv.car}</p>
-                  <p style={{ fontSize:"12px", color:"#8888a0", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{last?.text}</p>
-                </div>
-                <ChevronRight size={15} color="#4a4a5c" />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ACTIVITY TAB */}
-      {tab==="activity" && (
-        <div>
-          {ACTIVITY.map((a,i)=>(
-            <div key={i} style={{ display:"flex", alignItems:"center", gap:"12px", padding:"14px 16px", borderBottom: i<ACTIVITY.length-1?"1px solid #1e1e2a":"none" }}>
-              <span style={{ ...S.label, width:"54px", flexShrink:0 }}>{a.cat}</span>
-              <p style={{ flex:1, fontSize:"12px", color:"#fff" }}>{a.text}</p>
-              <div style={{ textAlign:"right", flexShrink:0 }}>
-                <div style={{ fontSize:"13px", fontWeight:900, color:"#00d2be", fontVariantNumeric:"tabular-nums" }}>+{a.pts}</div>
-                <div style={{ ...S.label, fontSize:"9px" }}>{a.time}</div>
+        {/* ABOUT TAB */}
+        {tab === "about" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ padding: "16px", borderRadius: "12px", background: "linear-gradient(180deg,#18213b,#111830)", border: "1px solid rgba(255,255,255,.06)" }}>
+              <div style={{ fontWeight: 700, fontSize: "10px", letterSpacing: ".14em", color: "#a3abc9", marginBottom: "12px" }}>GARAGE POINTS</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "10px" }}>
+                <div style={{ fontFamily: "'Barlow Condensed'", fontWeight: 800, fontSize: "24px", textTransform: "uppercase" }}>{profile.points.toLocaleString()}</div>
+                <div style={{ fontFamily: "'JetBrains Mono'", fontSize: "12px", color: "#ffc25c" }}>PTS</div>
+              </div>
+              <div style={{ height: "3px", background: "#1f2843", borderRadius: "2px", overflow: "hidden" }}>
+                <div style={{ height: "100%", width: "62%", background: "linear-gradient(90deg,#ff4f6d,#ffc25c)" }} />
               </div>
             </div>
-          ))}
-        </div>
-      )}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              {[
+                { label: "FOLLOWERS",  val: profile.followers  },
+                { label: "FOLLOWING",  val: profile.following  },
+                { label: "EVENTS",     val: profile.eventsAttended },
+                { label: "PHOTOS",     val: profile.photosUploaded },
+              ].map(s => (
+                <div key={s.label} style={{ padding: "14px", borderRadius: "12px", background: "#151d35", border: "1px solid #27314f", display: "flex", flexDirection: "column", gap: "4px" }}>
+                  <div style={{ fontFamily: "'JetBrains Mono'", fontWeight: 700, fontSize: "24px" }}>{s.val}</div>
+                  <div style={{ fontWeight: 700, fontSize: "10px", letterSpacing: ".14em", color: "#a3abc9" }}>{s.label}</div>
+                </div>
+              ))}
+            </div>
+            <button onClick={() => router.push("/auth")} style={{ marginTop: "8px", width: "100%", height: "52px", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Barlow Condensed'", fontWeight: 800, fontSize: "17px", letterSpacing: ".06em", background: "transparent", border: "1px solid #33406a", borderRadius: "12px", color: "#a3abc9", cursor: "pointer" }}>
+              SIGN OUT
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -45,28 +45,34 @@ export default function EventsPage() {
   });
 
   return (
-    <div style={{ paddingTop:"56px", paddingBottom:"80px", minHeight:"100dvh", background:"#15151e" }} onClick={() => showCreate && setShowCreate(false)}>
+    <div style={{ paddingBottom:"86px", minHeight:"100dvh", background:"radial-gradient(120% 50% at 100% 0%,rgba(255,94,87,.16),rgba(10,15,31,0) 60%),#0a0f1f" }} onClick={() => showCreate && setShowCreate(false)}>
       {/* Header */}
-      <div style={{ padding:"20px 16px 16px", borderBottom:"1px solid #2c2c3a" }}>
-        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between" }}>
-          <div>
-            <p style={{ fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase", color:"#4a4a5c", marginBottom:"4px" }}>Miami, FL</p>
-            <h1 style={{ fontSize:"22px", fontWeight:900, color:"#fff", letterSpacing:"-0.02em" }}>Events</h1>
+      <div style={{ padding:"20px 20px 0" }}>
+        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", marginBottom:"18px" }}>
+          <div style={{ display:"flex", flexDirection:"column", gap:"4px" }}>
+            <div style={{ fontFamily:"'JetBrains Mono'", fontSize:"11px", letterSpacing:".12em", color:"#ff8a3d" }}>
+              OCT 2026 · {events.length + rallies.length} THIS MONTH
+            </div>
+            <h1 className="display" style={{ fontSize:"48px" }}>Events</h1>
           </div>
-          <div style={{ position:"relative" }}>
+          <div style={{ display:"flex", gap:"8px", position:"relative" }}>
+            <button onClick={() => router.push("/clubs")}
+              style={{ height:"40px", padding:"0 14px", display:"flex", alignItems:"center", gap:"6px", background:"#1c2645", border:"1px solid #33406a", borderRadius:"10px", fontFamily:"'Barlow Condensed'", fontWeight:700, fontSize:"15px", letterSpacing:".06em", color:"#f5f1ea", cursor:"pointer" }}>
+              <Users size={15} /> CLUBS
+            </button>
             <button onClick={e => { e.stopPropagation(); setShowCreate(v => !v); }}
-              style={{ display:"flex", alignItems:"center", gap:"6px", padding:"8px 14px", borderRadius:"3px", background:"#e10600", color:"#fff", fontSize:"11px", fontWeight:900, letterSpacing:"0.08em", textTransform:"uppercase", border:"none", cursor:"pointer" }}>
-              <Plus size={12} strokeWidth={3} /> Create
+              style={{ height:"40px", padding:"0 14px", display:"flex", alignItems:"center", gap:"6px", background:"#1c2645", border:"1px solid #33406a", borderRadius:"10px", fontFamily:"'Barlow Condensed'", fontWeight:700, fontSize:"15px", letterSpacing:".06em", color:"#f5f1ea", cursor:"pointer" }}>
+              <Plus size={16} /> CREATE
             </button>
             {showCreate && (
-              <div style={{ position:"absolute", top:"calc(100% + 6px)", right:0, background:"#1e1e2a", border:"1px solid #2c2c3a", borderRadius:"4px", minWidth:"150px", zIndex:100, overflow:"hidden" }} onClick={e => e.stopPropagation()}>
+              <div style={{ position:"absolute", top:"calc(100% + 6px)", right:0, background:"#0f1629", border:"1px solid #33406a", borderRadius:"12px", minWidth:"160px", zIndex:100, overflow:"hidden" }} onClick={e => e.stopPropagation()}>
                 <button onClick={() => { setShowCreate(false); router.push("/events/new"); }}
-                  style={{ width:"100%", padding:"12px 16px", textAlign:"left", background:"none", border:"none", color:"#fff", fontSize:"12px", fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", gap:"8px", borderBottom:"1px solid #2c2c3a" }}>
-                  <CalendarDays size={13} color="#e10600" /> Host Event
+                  style={{ width:"100%", padding:"12px 16px", textAlign:"left", background:"none", border:"none", color:"#f5f1ea", fontSize:"13px", fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:"8px", borderBottom:"1px solid #1f2843" }}>
+                  <CalendarDays size={14} color="#ff5e57" /> Host Event
                 </button>
                 <button onClick={() => { setShowCreate(false); router.push("/rally/new"); }}
-                  style={{ width:"100%", padding:"12px 16px", textAlign:"left", background:"none", border:"none", color:"#fff", fontSize:"12px", fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", gap:"8px" }}>
-                  <Flag size={13} color="#e10600" /> Plan Rally
+                  style={{ width:"100%", padding:"12px 16px", textAlign:"left", background:"none", border:"none", color:"#f5f1ea", fontSize:"13px", fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:"8px" }}>
+                  <Flag size={14} color="#ffc25c" /> Plan Rally
                 </button>
               </div>
             )}
@@ -74,26 +80,28 @@ export default function EventsPage() {
         </div>
       </div>
 
-      {/* Date filter */}
-      <div style={{ display:"flex", gap:"6px", padding:"10px 16px 0", overflowX:"auto" }}>
-        {DATE_FILTERS.map(f => {
-          const on = dateFilter === f;
-          return (
-            <button key={f} onClick={() => setDateFilter(f)}
-              style={{ padding:"5px 12px", borderRadius:"3px", fontSize:"10px", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", background: on ? "#fff" : "#1e1e2a", color: on ? "#15151e" : "#4a4a5c", border:`1px solid ${on?"#fff":"#2c2c3a"}`, flexShrink:0, cursor:"pointer" }}>
-              {f}
-            </button>
-          );
-        })}
+      {/* Date filter — segmented */}
+      <div style={{ padding:"0 20px 0", marginBottom:"12px" }}>
+        <div style={{ display:"grid", gridTemplateColumns:`repeat(${DATE_FILTERS.length},1fr)`, padding:"4px", background:"#0f1629", border:"1px solid #1f2843", borderRadius:"12px" }}>
+          {DATE_FILTERS.map(f => {
+            const on = dateFilter === f;
+            return (
+              <button key={f} onClick={() => setDateFilter(f)}
+                style={{ height:"34px", display:"flex", alignItems:"center", justifyContent:"center", borderRadius:"9px", fontWeight:600, fontSize:"11px", letterSpacing:".06em", cursor:"pointer", border:"none", background: on ? "#1c2645" : "transparent", color: on ? "#f5f1ea" : "#5d6789" }}>
+                {f.split(" ")[0]}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Type filter */}
-      <div style={{ display:"flex", gap:"8px", padding:"8px 16px 12px", borderBottom:"1px solid #2c2c3a", overflowX:"auto" }}>
+      {/* Type filter — chips */}
+      <div className="no-scroll" style={{ display:"flex", gap:"8px", padding:"0 20px 16px", overflowX:"auto" }}>
         {TYPE_FILTERS.map(f => {
           const on = typeFilter === f;
           return (
             <button key={f} onClick={() => setTypeFilter(f)}
-              style={{ padding:"6px 14px", borderRadius:"3px", fontSize:"10px", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", background: on ? "#e10600" : "#1e1e2a", color: on ? "#fff" : "#4a4a5c", border:`1px solid ${on?"#e10600":"#2c2c3a"}`, flexShrink:0, cursor:"pointer" }}>
+              style={{ flexShrink:0, height:"32px", padding:"0 13px", borderRadius:"8px", fontWeight:700, fontSize:"11px", letterSpacing:".12em", textTransform:"uppercase" as const, border:`1px solid ${on?"transparent":"#27314f"}`, background: on ? "#f5f1ea" : "transparent", color: on ? "#0a0f1f" : "#a3abc9", cursor:"pointer" }}>
               {f}
             </button>
           );
@@ -106,31 +114,29 @@ export default function EventsPage() {
         </div>
       )}
 
-      <div>
-        {filtered.map((item, i) => {
+      <div style={{ display:"flex", flexDirection:"column", gap:"12px", padding:"0 20px" }}>
+        {filtered.map((item) => {
           if (item.kind === "rally") {
             const rally = rallies.find(r => r.id === item.id)!;
             return (
               <article key={item.id} onClick={() => router.push(`/rally/${rally.id}`)}
-                style={{ borderBottom:"1px solid #1e1e2a", cursor:"pointer", position:"relative" }}>
-                <div style={{ position:"absolute", left:0, top:0, bottom:0, width:"2px", background: rally.status==="active"?"#e10600":"#2c2c3a" }} />
-                <div style={{ height:"80px", position:"relative", overflow:"hidden", background:"#1e1e2a" }}>
-                  <Image src={rally.banner} alt={rally.name} fill style={{ objectFit:"cover", opacity:0.5 }} unoptimized={rally.banner.startsWith("data:")} />
-                  <div style={{ position:"absolute", inset:0, background:"linear-gradient(to top,rgba(21,21,30,0.9) 0%,transparent 60%)" }} />
-                  <div style={{ position:"absolute", bottom:"8px", left:"18px", right:"12px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                    <span style={{ fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", color:"#e10600", textTransform:"uppercase" }}>RALLY{rally.fundraiser?" · FUNDRAISER":""}</span>
-                    <span style={{ fontSize:"10px", fontWeight:700, color:"rgba(255,255,255,0.6)" }}>{fmt(rally.date)}</span>
+                className="card" style={{ cursor:"pointer" }}>
+                <div style={{ height:"150px", position:"relative", background:"#1c2546" }}>
+                  <Image src={rally.banner} alt={rally.name} fill style={{ objectFit:"cover" }} unoptimized={rally.banner.startsWith("data:")} />
+                  <div style={{ position:"absolute", inset:0, background:"linear-gradient(180deg,rgba(10,15,31,0) 20%,rgba(10,15,31,.95))" }} />
+                  <div style={{ position:"absolute", top:"14px", right:"14px", padding:"4px 9px", background:"rgba(10,15,31,.55)", border:"1px solid rgba(255,255,255,.2)", borderRadius:"6px", fontWeight:700, fontSize:"10px", letterSpacing:".12em", display:"flex", gap:"6px", alignItems:"center", color:"#f5f1ea" }}>
+                    RALLY · {rally.members.length}/{rally.maxCars} CARS
+                  </div>
+                  <div style={{ position:"absolute", left:"16px", right:"16px", bottom:"12px" }}>
+                    <h2 className="display" style={{ fontSize:"26px" }}>{rally.name}</h2>
                   </div>
                 </div>
-                <div style={{ padding:"12px 16px 14px 18px" }}>
-                  <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:"8px", marginBottom:"4px" }}>
-                    <h2 style={{ fontSize:"16px", fontWeight:900, color:"#fff", lineHeight:1.2 }}>{rally.name}</h2>
-                    <ChevronRight size={15} color="#4a4a5c" style={{ flexShrink:0, marginTop:2 }} />
+                <div style={{ padding:"14px 16px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                  <div style={{ display:"flex", flexDirection:"column", gap:"3px" }}>
+                    <div style={{ fontFamily:"'JetBrains Mono'", fontSize:"12px" }}>{fmt(rally.date)}</div>
+                    <div style={{ fontSize:"12px", color:"#a3abc9" }}>{rally.startLocation} → {rally.endLocation}</div>
                   </div>
-                  <div style={{ display:"flex", gap:"12px", flexWrap:"wrap" }}>
-                    <span style={{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#4a4a5c" }}><MapPin size={10}/>{rally.startLocation} → {rally.endLocation}</span>
-                    <span style={{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#4a4a5c" }}><Users size={10}/>{rally.members.length}/{rally.maxCars} cars</span>
-                  </div>
+                  <ChevronRight size={18} color="#5d6789" />
                 </div>
               </article>
             );
@@ -142,39 +148,29 @@ export default function EventsPage() {
           const filling = pct >= 75;
           return (
             <article key={item.id} onClick={() => router.push(`/events/${ev.id}`)}
-              style={{ borderBottom:"1px solid #1e1e2a", position:"relative", cursor:"pointer" }}>
-              <div style={{ position:"absolute", left:0, top:0, bottom:0, width:"2px", background: going?"#e10600":"#2c2c3a" }} />
-              <div style={{ height:"110px", position:"relative", overflow:"hidden", background:"#1e1e2a" }}>
-                <Image src={ev.banner} alt={ev.title} fill style={{ objectFit:"cover", opacity:0.7 }} unoptimized={ev.banner.startsWith("data:")} />
-                <div style={{ position:"absolute", inset:0, background:"linear-gradient(to top, rgba(21,21,30,0.9) 0%, transparent 60%)" }} />
-                <div style={{ position:"absolute", bottom:"10px", left:"18px", right:"16px", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-                  <span style={{ fontSize:"10px", fontWeight:700, letterSpacing:"0.12em", color:"#e10600", textTransform:"uppercase" }}>{TYPE_LABEL[ev.type]}{ev.private ? " · PRIVATE" : ""}</span>
-                  <span style={{ fontSize:"10px", fontWeight:700, color:"rgba(255,255,255,0.6)" }}>{fmt(ev.date)}</span>
+              className="card" style={{ cursor:"pointer" }}>
+              <div style={{ height:"210px", position:"relative", background:"#1c2546" }}>
+                <Image src={ev.banner} alt={ev.title} fill style={{ objectFit:"cover" }} unoptimized={ev.banner.startsWith("data:")} />
+                <div style={{ position:"absolute", inset:0, background:"linear-gradient(180deg,rgba(10,15,31,0) 30%,rgba(10,15,31,.95))" }} />
+                <div style={{ position:"absolute", left:"16px", right:"16px", bottom:"14px", display:"flex", flexDirection:"column", gap:"8px" }}>
+                  <div style={{ alignSelf:"flex-start", padding:"4px 9px", background:"#ff5e57", color:"#0a0f1f", fontWeight:700, fontSize:"10px", letterSpacing:".12em", clipPath:"polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)" }}>
+                    {TYPE_LABEL[ev.type]}{ev.private ? " · PRIVATE" : ""}
+                    {filling && " · FILLING"}
+                  </div>
+                  <h2 className="display" style={{ fontSize:"30px" }}>{ev.title}</h2>
                 </div>
               </div>
-              <div style={{ padding:"12px 16px 14px 18px" }}>
-                <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:"8px", marginBottom:"4px" }}>
-                  <h2 style={{ fontSize:"16px", fontWeight:900, color:"#fff", lineHeight:1.2 }}>{ev.title}</h2>
-                  {filling && <span style={{ display:"flex", alignItems:"center", gap:"3px", fontSize:"10px", fontWeight:700, color:"#e10600", flexShrink:0 }}><Flame size={10}/> FILLING</span>}
+              <div style={{ padding:"14px 16px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <div style={{ display:"flex", flexDirection:"column", gap:"3px" }}>
+                  <div style={{ fontFamily:"'JetBrains Mono'", fontSize:"12px" }}>{ev.time} · {ev.location}</div>
+                  <div style={{ fontSize:"12px", color:"#a3abc9" }}>
+                    <b style={{ color: filling?"#ff8a3d":"#f5f1ea" }}>{ev.rsvp}</b>/{ev.max} going
+                  </div>
                 </div>
-                <div style={{ display:"flex", flexWrap:"wrap", gap:"10px", marginBottom:"10px" }}>
-                  <span style={{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#4a4a5c" }}><CalendarDays size={10}/>{ev.time} · {fmt(ev.date)}</span>
-                  <span style={{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#4a4a5c" }}><MapPin size={10}/>{ev.location}</span>
-                  <span style={{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color: filling?"#e10600":"#4a4a5c" }}><Users size={10}/><b style={{ color: filling?"#e10600":"#fff" }}>{ev.rsvp}</b>/{ev.max} going</span>
-                </div>
-                <div style={{ height:"3px", background:"#1e1e2a", borderRadius:"2px", overflow:"hidden", marginBottom:"10px" }}>
-                  <div style={{ height:"100%", width:`${pct}%`, background: filling?"#e10600":"#2c2c3a" }} />
-                </div>
-                <div style={{ display:"flex", gap:"8px" }}>
-                  <button onClick={e => { e.stopPropagation(); toggleRsvp(ev.id); }}
-                    style={{ flex:1, padding:"9px 0", borderRadius:"3px", fontSize:"11px", fontWeight:900, letterSpacing:"0.08em", textTransform:"uppercase", background: going?"transparent":"#e10600", color: going?"#e10600":"#fff", border: going?"1px solid #e10600":"1px solid transparent", cursor:"pointer" }}>
-                    {going ? "✓  Attending" : "RSVP"}
-                  </button>
-                  <button onClick={e => { e.stopPropagation(); router.push(`/events/${ev.id}`); }}
-                    style={{ padding:"9px 14px", borderRadius:"3px", background:"#1e1e2a", border:"1px solid #2c2c3a", cursor:"pointer", display:"flex", alignItems:"center" }}>
-                    <ChevronRight size={15} color="#8888a0" />
-                  </button>
-                </div>
+                <button onClick={e => { e.stopPropagation(); toggleRsvp(ev.id); }}
+                  style={{ height:"36px", padding:"0 16px", borderRadius:"10px", fontSize:"13px", fontFamily:"'Barlow Condensed'", fontWeight:700, letterSpacing:".06em", textTransform:"uppercase" as const, background: going?"transparent":"linear-gradient(100deg,#ff4f6d,#ff7a3d 55%,#ffc25c)", color: going?"#a3abc9":"#0a0f1f", border: going?"1px solid #33406a":"none", cursor:"pointer" }}>
+                  {going ? "✓ Going" : "RSVP"}
+                </button>
               </div>
             </article>
           );

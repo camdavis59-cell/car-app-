@@ -5,7 +5,7 @@ const MapClient = dynamic(() => import("@/components/map/MapClient"), { ssr: fal
 
 export default function MapPage() {
   return (
-    <div className="fixed inset-0 pt-[53px] pb-[60px]">
+    <div style={{ position: "fixed", inset: 0, bottom: "86px" }}>
       <MapClient />
     </div>
   );

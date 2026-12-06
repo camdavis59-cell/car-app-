@@ -1,23 +1,43 @@
 @import "tailwindcss";
 
+/* ── Drive 59 Design Tokens ─────────────────────────────── */
 :root {
-  --bg:       #15151e;
-  --s1:       #1e1e2a;
-  --s2:       #252532;
-  --s3:       #2e2e3c;
-  --border:   #2c2c3a;
-  --border-2: #383848;
+  /* Backgrounds */
+  --bg:        #0a0f1f;
+  --bg-sheet:  #0f1629;
+  --bg-deep:   #04060d;
 
-  --red:      #e10600;
-  --red-dim:  rgba(225,6,0,0.12);
+  /* Surfaces */
+  --s1:        #151d35;
+  --s2:        #1c2645;
+  --s3:        #18213b;
 
-  --white:    #ffffff;
-  --grey-1:   #c8c8d0;
-  --grey-2:   #8888a0;
-  --grey-3:   #4a4a5c;
+  /* Borders */
+  --border:    #27314f;
+  --border-2:  #33406a;
+  --border-3:  #1f2843;
 
-  --green:    #00d2be;
-  --amber:    #ffa600;
+  /* Card */
+  --card-bg:   linear-gradient(180deg,#18213b,#111830);
+
+  /* Text */
+  --text:      #f5f1ea;
+  --muted:     #a3abc9;
+  --faint:     #5d6789;
+
+  /* Brand colors */
+  --sunset:    linear-gradient(100deg,#ff4f6d,#ff7a3d 55%,#ffc25c);
+  --coral:     #ff5e57;
+  --orange:    #ff8a3d;
+  --gold:      #ffc25c;
+  --aqua:      #4fe3d4;
+
+  /* Legacy aliases */
+  --red:       #ff5e57;
+  --white:     #f5f1ea;
+  --grey-1:    #a3abc9;
+  --grey-2:    #a3abc9;
+  --grey-3:    #5d6789;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,26 +45,72 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 
 body {
   background: var(--bg);
-  color: var(--white);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-/* Map */
-.leaflet-container { background: #0e0e16 !important; }
-.leaflet-tile { filter: brightness(0.7) saturate(0.3) contrast(1.2) hue-rotate(200deg); }
+/* ── Map ─────────────────────────────────────────────────── */
+.leaflet-container { background: var(--bg-deep) !important; }
+.leaflet-tile { filter: brightness(0.65) saturate(0.25) contrast(1.15) hue-rotate(210deg); }
 .leaflet-control-attribution,
 .leaflet-control-zoom { display: none !important; }
 
-/* Scrollbar */
+/* ── Scrollbar ───────────────────────────────────────────── */
 .no-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scroll::-webkit-scrollbar { display: none; }
 
-/* Label style used everywhere */
+/* ── Typography helpers ──────────────────────────────────── */
 .label {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--grey-2);
+  color: var(--muted);
 }
 
+.display {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.85;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── CTA button ──────────────────────────────────────────── */
+.btn-cta {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(100deg,#ff4f6d,#ff7a3d 55%,#ffc25c);
+  color: #0a0f1f;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  box-shadow: 0 8px 24px rgba(255,94,87,.35);
+  cursor: pointer;
+  border: none;
+  width: 100%;
+}
+
+/* ── Card ────────────────────────────────────────────────── */
+.card {
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg,#18213b,#111830);
+  border: 1px solid rgba(255,255,255,.06);
+}
+
+/* ── Glass overlay ───────────────────────────────────────── */
+.glass {
+  background: rgba(15,22,41,.93);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
